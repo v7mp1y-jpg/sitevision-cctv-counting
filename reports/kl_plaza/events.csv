@@ -1,0 +1,12 @@
+frame,timestamp_s,event_type,track_id,class_name,zone,line,confidence,needs_review
+2,0.083,ZONE_ENTER,10,person,central_walkway,,0.4882,True
+2,0.083,ZONE_ENTER,1,person,central_walkway,,0.8857,False
+237,9.875,ZONE_EXIT,10,person,central_walkway,,0.31,True
+296,12.333,ZONE_ENTER,59,person,central_walkway,,0.3456,True
+360,15.0,ZONE_ENTER,65,person,central_walkway,,0.8692,False
+416,17.333,ZONE_EXIT,65,person,central_walkway,,0.8487,False
+449,18.708,ZONE_ENTER,55,person,central_walkway,,0.7505,False
+471,19.625,LINE_OUT,1,person,,walkway,0.6287,False
+529,22.042,ZONE_EXIT,1,person,central_walkway,,0.5766,True
+529,22.042,ZONE_EXIT,55,person,central_walkway,,0.6869,True
+529,22.042,ZONE_EXIT,59,person,central_walkway,,0.7191,True
