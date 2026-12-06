@@ -1,0 +1,1 @@
+{"classes":["person"],"confidence_threshold":0.35,"lines":[{"a":[0.05,0.5],"b":[0.95,0.5],"in_label":"IN","name":"entrance","out_label":"OUT"}],"min_track_frames":3,"review_threshold":0.55,"site_name":"retail_entry_demo","zones":[{"alert_on_entry":false,"max_occupancy":25,"name":"shop_floor","polygon":[[0.05,0.45],[0.95,0.45],[0.95,0.98],[0.05,0.98]]}]}
