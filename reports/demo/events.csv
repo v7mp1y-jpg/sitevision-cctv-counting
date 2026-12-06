@@ -1,0 +1,16 @@
+frame,timestamp_s,event_type,track_id,class_name,zone,line,confidence,needs_review
+10,1.0,ZONE_ENTER,1,person,shop_floor,,0.92,False
+14,1.4,LINE_IN,1,person,,entrance,0.92,False
+18,1.8,ZONE_ENTER,3,person,shop_floor,,0.92,False
+19,1.9,ZONE_ENTER,2,person,shop_floor,,0.92,False
+21,2.1,ZONE_ENTER,4,person,shop_floor,,0.92,False
+22,2.2,LINE_IN,3,person,,entrance,0.92,False
+24,2.4,LINE_IN,4,person,,entrance,0.92,False
+30,3.0,ZONE_ENTER,5,person,shop_floor,,0.45,True
+34,3.4,LINE_IN,5,person,,entrance,0.45,True
+35,3.5,ZONE_EXIT,2,person,shop_floor,,0.92,False
+49,4.9,LINE_OUT,4,person,,entrance,0.92,False
+49,4.9,ZONE_EXIT,4,person,shop_floor,,0.92,False
+60,6.0,ZONE_EXIT,1,person,shop_floor,,0.92,True
+60,6.0,ZONE_EXIT,3,person,shop_floor,,0.92,True
+60,6.0,ZONE_EXIT,5,person,shop_floor,,0.45,True
