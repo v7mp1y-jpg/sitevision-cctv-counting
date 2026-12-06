@@ -1,0 +1,1 @@
+{"device":"GPU 0 (Ultralytics) tiled 2x2 batched","fps_mean":22.04,"frames":60,"gpu":"NVIDIA GeForce GTX 1060 6GB","half_precision":false,"imgsz":512,"mean_ms":45.38,"p50_ms":42.89,"p95_ms":65.66,"realtime_24fps":false,"source":"data/kl_street.mp4","tiled":true,"warmup_frames":10}
