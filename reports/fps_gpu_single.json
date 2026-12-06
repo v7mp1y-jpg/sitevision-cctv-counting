@@ -1,0 +1,1 @@
+{"device":"GPU 0 (Ultralytics)","fps_mean":40.21,"frames":120,"gpu":"NVIDIA GeForce GTX 1060 6GB","half_precision":false,"imgsz":640,"mean_ms":24.87,"p50_ms":23.45,"p95_ms":36.0,"realtime_24fps":true,"source":"data/kl_street.mp4","tiled":false,"warmup_frames":10}
