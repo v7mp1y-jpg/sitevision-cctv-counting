@@ -1,0 +1,26 @@
+{
+  "f_002.jpg": {
+    "tiled_persons": 24,
+    "manual_visual": 44,
+    "ratio": 0.55,
+    "ms": 809
+  },
+  "f_008.jpg": {
+    "tiled_persons": 27,
+    "manual_visual": 38,
+    "ratio": 0.71,
+    "ms": 669
+  },
+  "f_015.jpg": {
+    "tiled_persons": 25,
+    "manual_visual": 47,
+    "ratio": 0.53,
+    "ms": 714
+  },
+  "f_021.jpg": {
+    "tiled_persons": 22,
+    "manual_visual": 54,
+    "ratio": 0.41,
+    "ms": 697
+  }
+}
