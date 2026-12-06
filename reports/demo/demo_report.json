@@ -1,0 +1,131 @@
+{
+  "site": "retail_entry_demo",
+  "totals": {
+    "IN": 4,
+    "OUT": 1
+  },
+  "occupancy_now": {
+    "shop_floor": 0
+  },
+  "event_counts": {
+    "shop_floor:ZONE_ENTER:person": 5,
+    "entrance:LINE_IN:person": 4,
+    "shop_floor:ZONE_EXIT:person": 5,
+    "entrance:LINE_OUT:person": 1
+  },
+  "total_events": 15,
+  "review_queue_size": 5,
+  "tracks_seen": 5,
+  "timing": {
+    "device": "scripted-demo (counting logic only)",
+    "imgsz": 640,
+    "frames": 60,
+    "mean_ms": 0.04,
+    "p50_ms": 0.04,
+    "p95_ms": 0.06,
+    "fps_mean": 24142.63
+  },
+  "dwell_seconds": {
+    "2": {
+      "shop_floor": 1.6
+    },
+    "4": {
+      "shop_floor": 2.8
+    },
+    "1": {
+      "shop_floor": 5.0
+    },
+    "3": {
+      "shop_floor": 4.2
+    },
+    "5": {
+      "shop_floor": 3.0
+    }
+  },
+  "evaluation_vs_ground_truth": {
+    "clip": "scripted_retail_demo",
+    "duration_s": 6.0,
+    "per_key": {
+      "entrance:LINE_IN:person": {
+        "system": 4,
+        "manual": 4,
+        "error": 0,
+        "pct_error": 0.0
+      },
+      "entrance:LINE_OUT:person": {
+        "system": 1,
+        "manual": 1,
+        "error": 0,
+        "pct_error": 0.0
+      }
+    },
+    "total_abs_error": 0,
+    "total_manual": 5,
+    "overall_pct_error": 0.0,
+    "abs_error_per_hour": 0.0,
+    "note": "Manual counts are ground truth for this clip only. Report camera angle, light, and crowd density with every number."
+  },
+  "occupancy_series": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+  ],
+  "scope": "Scripted scene: verifies counting, dedup, jitter handling, and review flagging against known ground truth. Not detector accuracy on real video."
+}
