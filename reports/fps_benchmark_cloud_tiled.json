@@ -1,0 +1,14 @@
+{
+  "device": "CPU (ONNX Runtime) tiled 2x2",
+  "imgsz": 640,
+  "frames": 8,
+  "mean_ms": 703.01,
+  "p50_ms": 715.11,
+  "p95_ms": 798.26,
+  "fps_mean": 1.42,
+  "source": "data/kl_street.mp4",
+  "warmup_frames": 2,
+  "tiled": true,
+  "half_precision": false,
+  "realtime_24fps": false
+}
