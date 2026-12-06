@@ -1,0 +1,119 @@
+{
+  "clip": "Pexels 15007806 Kuala Lumpur plaza, 22s, 1280x720, 24fps",
+  "clip_url": "https://www.pexels.com/video/people-walking-on-the-street-near-the-buildings-15007806/",
+  "model": "YOLO11n ONNX (webnn/yolo11n), imgsz 640, conf 0.30, CPU ONNX Runtime",
+  "hardware_note": "Measured on a 1.5 vCPU cloud VM. Expect higher FPS on Vampy's 6GB GPU; re-benchmark there.",
+  "frames_processed": 529,
+  "inference_timing": {
+    "device": "cloud VM CPU (1.5 vCPU)",
+    "imgsz": 640,
+    "frames": 529,
+    "mean_ms": 157.2,
+    "p50_ms": 149.97,
+    "p95_ms": 232.32,
+    "fps_mean": 6.36
+  },
+  "frame_count_evaluation": {
+    "f_002": {
+      "yolo_persons": 12,
+      "manual_visual": 44,
+      "missed": 32
+    },
+    "f_008": {
+      "yolo_persons": 14,
+      "manual_visual": 38,
+      "missed": 24
+    },
+    "f_015": {
+      "yolo_persons": 14,
+      "manual_visual": 47,
+      "missed": 33
+    },
+    "f_021": {
+      "yolo_persons": 12,
+      "manual_visual": 54,
+      "missed": 42
+    }
+  },
+  "frame_count_note": "Manual visual counts include distant small figures across the whole plaza. YOLO11n at 640px detects mainly near and mid-field people. Full-frame crowd counting in dense distant scenes needs a larger model or higher input size.",
+  "walkway_crossings_system": {
+    "walkway:LINE_OUT:person": 1,
+    "walkway:LINE_IN:person": 0
+  },
+  "walkway_crossings_manual": {
+    "walkway:LINE_IN:person": 0,
+    "walkway:LINE_OUT:person": 2
+  },
+  "walkway_evaluation": {
+    "clip": "kl_plaza_walkway",
+    "duration_s": 22.04,
+    "per_key": {
+      "walkway:LINE_IN:person": {
+        "system": 0,
+        "manual": 0,
+        "error": 0,
+        "pct_error": 0.0
+      },
+      "walkway:LINE_OUT:person": {
+        "system": 1,
+        "manual": 2,
+        "error": -1,
+        "pct_error": 50.0
+      }
+    },
+    "total_abs_error": 1,
+    "total_manual": 2,
+    "overall_pct_error": 50.0,
+    "abs_error_per_hour": 163.34,
+    "note": "Manual counts are ground truth for this clip only. Report camera angle, light, and crowd density with every number."
+  },
+  "walkway_manual_note": "One adult carrying a child walks away through the line: 2 persons. A merged adult-child detection counts once. No toward-camera crossings inside the segment.",
+  "summary": {
+    "site": "kl_plaza_walkway",
+    "totals": {
+      "IN": 0,
+      "OUT": 1
+    },
+    "occupancy_now": {
+      "central_walkway": 0
+    },
+    "event_counts": {
+      "central_walkway:ZONE_ENTER:person": 5,
+      "central_walkway:ZONE_EXIT:person": 5,
+      "walkway:LINE_OUT:person": 1
+    },
+    "total_events": 11,
+    "review_queue_size": 6,
+    "tracks_seen": 107
+  },
+  "failure_gallery": [
+    "Distant plaza crowd: people under ~20px tall are missed by the nano model at 640px.",
+    "Carried child merges with the adult into one detection; crossing count undercounts by one.",
+    "Seated pair near the walkway edge: static, correctly produces no crossing.",
+    "Camera slow push-in shifts apparent positions; line logic uses ground contact points and hysteresis to resist drift recounts."
+  ],
+  "tiling_upgrade": {
+    "method": "2x2 overlapping tiles plus full frame, containment-aware NMS",
+    "single_pass_persons": {
+      "f_002": 12,
+      "f_008": 14,
+      "f_015": 14,
+      "f_021": 12
+    },
+    "tiled_persons": {
+      "f_002": 24,
+      "f_008": 27,
+      "f_015": 25,
+      "f_021": 22
+    },
+    "manual_visual": {
+      "f_002": 44,
+      "f_008": 38,
+      "f_015": 47,
+      "f_021": 54
+    },
+    "tiled_ratio_range": "0.41-0.71 of manual visual count, roughly double the single-pass 0.22-0.37",
+    "cost": "~700ms per frame on 1.5 vCPU cloud VM vs ~150ms single pass; GPU deployment recommended for tiled mode",
+    "residual": "Occasional split boxes on near-field people from tile boundaries; containment NMS reduces but does not eliminate them"
+  }
+}
