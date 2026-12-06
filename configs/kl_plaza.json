@@ -1,0 +1,1 @@
+{"classes":["person"],"confidence_threshold":0.3,"lines":[{"a":[0.3,0.62],"b":[0.7,0.62],"in_label":"TOWARD_CAMERA","name":"walkway","out_label":"AWAY"}],"min_track_frames":3,"review_threshold":0.5,"site_name":"kl_plaza_walkway","zones":[{"alert_on_entry":false,"max_occupancy":null,"name":"central_walkway","polygon":[[0.34,0.55],[0.66,0.55],[0.72,0.98],[0.3,0.98]]}]}
