@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Secrets and credentials: never commit these
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+credentials*.json
+*secret*.json
+id_rsa*
+id_ed25519*
+
+# Model weights and local data (downloaded or generated on first run)
+*.pt
+*.onnx
+*.engine
+data/
+outputs/
+runs/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local-only working files
+SPEC.md
+*.log
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
