@@ -1,0 +1,12 @@
+{
+  "device": "CPU (ONNX Runtime)",
+  "imgsz": 640,
+  "frames": 20,
+  "mean_ms": 146.63,
+  "p50_ms": 117.21,
+  "p95_ms": 273.99,
+  "fps_mean": 6.82,
+  "source": "data/kl_street.mp4",
+  "warmup_frames": 5,
+  "realtime_24fps": false
+}
