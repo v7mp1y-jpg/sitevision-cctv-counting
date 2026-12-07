@@ -47,7 +47,7 @@ Real-clip test, Kuala Lumpur plaza (Pexels 15007806, 22s, 1280x720): YOLO11n ONN
 
 Full report: `reports/kl_plaza/real_clip_report.json`. Failure gallery in the model card.
 
-33 unit tests cover geometry, config validation, tracking identity, line hysteresis, zone occupancy, lost-track closure, review flagging, ONNX decoding, tiled merging, exports, evaluation math, and the security controls below. CI runs the suite plus a bandit security lint on every push.
+81 unit tests cover geometry, config validation, tracking identity, line hysteresis, zone occupancy, lost-track closure, review flagging, ONNX decoding, tiled merging, exports, evaluation math, bounded long-stream state, idempotent export, true segment crossings, config error paths, and the security controls below. CI runs the suite plus a bandit security lint on every push.
 
 ## Security
 
