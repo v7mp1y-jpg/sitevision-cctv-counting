@@ -6,9 +6,14 @@ is verified without model weights.
 """
 from __future__ import annotations
 
+import logging
+import math
 import re
 import time
+from collections import deque
 from pathlib import Path
+
+logger = logging.getLogger(__name__)
 
 from .config import SiteConfig
 from .counting import CountingEngine
@@ -29,13 +34,34 @@ def redact_source(source) -> str:
     return re.sub(r"(://)[^/@\s]+@", r"\1***@", text)
 
 
+def sanitize_fps(raw, fallback: float) -> float:
+    """Return raw fps when it is finite and positive, else the fallback.
+
+    Capture sources (RTSP especially) report NaN, zero, or negative fps.
+    Feeding those into the engine would stamp every event at 0.0 and
+    silently erase dwell, so the fallback is explicit and logged.
+    """
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        value = float("nan")
+    if math.isfinite(value) and value > 0:
+        return value
+    logger.warning("capture reported unusable fps %r; falling back to %s", raw, fallback)
+    return float(fallback)
+
+
 class Pipeline:
+    # Frame timings are kept in a bounded ring buffer: enough for stable
+    # percentiles, never an ever-growing list on a 24/7 stream.
+    FRAME_TIMES_MAXLEN = 10_000
+
     def __init__(self, config: SiteConfig, fps: float = 25.0):
         self.config = config
-        self.fps = fps
+        self.fps = sanitize_fps(fps, 25.0)
         self.tracker = IoUTracker()
-        self.engine = CountingEngine(config, fps=fps)
-        self.frame_times_ms: list[float] = []
+        self.engine = CountingEngine(config, fps=self.fps)
+        self.frame_times_ms: deque[float] = deque(maxlen=self.FRAME_TIMES_MAXLEN)
 
     def process_detections(self, frame_idx: int, detections: list[Detection]):
         start = time.perf_counter()
@@ -54,8 +80,8 @@ class Pipeline:
         cap = cv2.VideoCapture(source)
         if not cap.isOpened():
             raise RuntimeError(f"could not open video source: {redact_source(source)}")
-        fps = cap.get(cv2.CAP_PROP_FPS) or self.fps
-        self.engine.fps = float(fps)
+        fps = sanitize_fps(cap.get(cv2.CAP_PROP_FPS), self.fps)
+        self.engine.fps = fps
         writer = None
         frame_idx = 0
         try:
@@ -74,7 +100,13 @@ class Pipeline:
                     if writer is None:
                         h, w = annotated.shape[:2]
                         writer = cv2.VideoWriter(
-                            out_video, cv2.VideoWriter_fourcc(*"mp4v"), float(fps), (w, h))
+                            out_video, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
+                        if not writer.isOpened():
+                            # A writer that fails to open (bad codec,
+                            # unwritable path) must fail loudly instead of
+                            # producing an empty file and a clean report.
+                            raise RuntimeError(
+                                f"could not open video writer for: {out_video}")
                     writer.write(annotated)
                 frame_idx += 1
         finally:
@@ -86,8 +118,11 @@ class Pipeline:
     def report(self, device: str = "pipeline-only", imgsz: int = 640) -> dict:
         summary = self.engine.summary()
         if self.frame_times_ms:
-            summary["timing"] = fps_report(self.frame_times_ms, device, imgsz)
+            summary["timing"] = fps_report(list(self.frame_times_ms), device, imgsz)
         summary["dwell_seconds"] = {str(k): v for k, v in self.engine.dwell_seconds.items()}
+        summary["dwell_visits"] = {str(k): v for k, v in self.engine.dwell_visits.items()}
+        # Dwell of pruned tracks, aggregated per zone (bounded retention).
+        summary["dwell_archive"] = {k: dict(v) for k, v in self.engine.dwell_archive.items()}
         return summary
 
     def export(self, out_dir: str | Path) -> dict:
@@ -120,7 +155,8 @@ def annotate_frame(frame, tracks, config: SiteConfig, engine: CountingEngine):
         cv2.putText(out, f"{track.class_name} #{track.track_id} {track.confidence:.2f}",
                     (int(x1 * w), max(14, int(y1 * h) - 4)),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 220, 120), 1)
-    totals = engine.summary()["totals"]
+    # O(1) counters, not a full summary: this runs on every annotated frame.
+    totals = engine.totals()
     cv2.putText(out, f"IN {totals['IN']}  OUT {totals['OUT']}", (16, 28),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
     return out

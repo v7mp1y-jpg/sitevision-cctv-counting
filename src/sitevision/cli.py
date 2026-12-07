@@ -14,6 +14,27 @@ from .config import load_config
 from .detector import YoloDetector
 from .pipeline import Pipeline
 
+# Official Ultralytics model names. Passing one of these downloads the
+# weights from Ultralytics on first use; any other value must be an
+# existing local .pt file. Nothing else is fetched from the network.
+OFFICIAL_MODEL_NAMES = {
+    "yolo11n.pt", "yolo11s.pt", "yolo11m.pt", "yolo11l.pt", "yolo11x.pt",
+    "yolov8n.pt", "yolov8s.pt", "yolov8m.pt", "yolov8l.pt", "yolov8x.pt",
+}
+
+
+def check_weights_arg(weights: str) -> str | None:
+    """Return an error message if the weights argument is not acceptable."""
+    if "://" in weights:
+        return "--weights must be a local .pt file or an official model name, not a URL"
+    if Path(weights).name in OFFICIAL_MODEL_NAMES:
+        return None
+    if Path(weights).is_file():
+        return None
+    return (f"--weights {weights!r} is not an existing local file or an official "
+            f"model name {sorted(OFFICIAL_MODEL_NAMES)}; refusing to fetch "
+            f"arbitrary weights from the network")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="sitevision")
@@ -32,9 +53,12 @@ def main() -> None:
     if args.max_frames is not None and args.max_frames < 1:
         parser.error("--max-frames must be >= 1")
     # Model weights execute code when loaded by the ML runtime. Only
-    # accept a local file or an official model name, never a remote URL.
-    if "://" in args.weights:
-        parser.error("--weights must be a local .pt file or an official model name, not a URL")
+    # accept an existing local file or an official model name (which
+    # Ultralytics downloads on first use), never a remote URL or an
+    # arbitrary name that would trigger an uncontrolled download.
+    weights_error = check_weights_arg(args.weights)
+    if weights_error:
+        parser.error(weights_error)
 
     config = load_config(args.config)
     detector = YoloDetector(weights=args.weights, classes=config.classes,

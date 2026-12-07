@@ -76,16 +76,20 @@ class EventLog:
                 writer.writerow({k: _csv_safe(v) for k, v in asdict(e).items()})
 
     def to_sqlite(self, path: str | Path) -> None:
+        # Idempotent like the CSV overwrite: clear and rewrite inside one
+        # transaction, so re-exporting the same log to the same path can
+        # never duplicate rows.
         conn = sqlite3.connect(path)
         try:
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS events ("
-                "frame INTEGER, timestamp_s REAL, event_type TEXT, track_id INTEGER,"
-                "class_name TEXT, zone TEXT, line TEXT, confidence REAL, needs_review INTEGER)")
-            conn.executemany(
-                "INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?)",
-                [(e.frame, e.timestamp_s, e.event_type, e.track_id, e.class_name,
-                  e.zone, e.line, e.confidence, int(e.needs_review)) for e in self.events])
-            conn.commit()
+            with conn:
+                conn.execute(
+                    "CREATE TABLE IF NOT EXISTS events ("
+                    "frame INTEGER, timestamp_s REAL, event_type TEXT, track_id INTEGER,"
+                    "class_name TEXT, zone TEXT, line TEXT, confidence REAL, needs_review INTEGER)")
+                conn.execute("DELETE FROM events")
+                conn.executemany(
+                    "INSERT INTO events VALUES (?,?,?,?,?,?,?,?,?)",
+                    [(e.frame, e.timestamp_s, e.event_type, e.track_id, e.class_name,
+                      e.zone, e.line, e.confidence, int(e.needs_review)) for e in self.events])
         finally:
             conn.close()

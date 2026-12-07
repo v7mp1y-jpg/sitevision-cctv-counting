@@ -46,9 +46,16 @@ class YoloDetector:
             cls_id = int(result.boxes.cls[i].item())
             conf = float(result.boxes.conf[i].item())
             track_id = int(ids[i].item()) if ids is not None else None
+            # Clamp to normalized [0, 1] like the ONNX path: YOLO boxes
+            # can extend slightly past the frame, and the counting
+            # geometry assumes normalized space.
+            bbox = (max(0.0, x1 / w), max(0.0, y1 / h),
+                    min(1.0, x2 / w), min(1.0, y2 / h))
+            if bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
+                continue
             detections.append(Detection(
                 class_name=self.id_to_name.get(cls_id, str(cls_id)),
-                bbox=(x1 / w, y1 / h, x2 / w, y2 / h),
+                bbox=bbox,
                 confidence=conf, track_id=track_id))
         return detections
 

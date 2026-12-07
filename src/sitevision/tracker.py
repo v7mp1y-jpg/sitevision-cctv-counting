@@ -40,30 +40,40 @@ class IoUTracker:
         self._next_id = 1
 
     def update(self, detections: list[Detection]) -> list[Track]:
-        # External IDs (ByteTrack): trust them, refresh state.
-        if detections and all(d.track_id is not None for d in detections):
-            active = []
-            for d in detections:
-                tid = int(d.track_id)  # type: ignore[arg-type]
-                if tid in self.tracks:
-                    t = self.tracks[tid]
-                    t.bbox, t.confidence = d.bbox, d.confidence
-                    t.age_frames += 1
-                    t.missed_frames = 0
-                else:
-                    t = Track(tid, d.class_name, d.bbox, d.confidence)
-                    self.tracks[tid] = t
-                    self._next_id = max(self._next_id, tid + 1)
-                active.append(t)
-            self._age_missing({t.track_id for t in active})
-            return active
-
-        # Greedy IoU matching, same class only.
-        unmatched_tracks = dict(self.tracks)
+        # Detections with external IDs (ByteTrack) are trusted and refresh
+        # state directly. Detections without IDs in the same frame still
+        # go through IoU matching: a mixed frame must not drop the
+        # external IDs or split their tracks.
         active: list[Track] = []
+        external_ids: set[int] = set()
+        unidentified: list[Detection] = []
+        for d in detections:
+            if d.track_id is None:
+                unidentified.append(d)
+                continue
+            tid = int(d.track_id)
+            external_ids.add(tid)
+            if tid in self.tracks:
+                t = self.tracks[tid]
+                t.bbox, t.confidence = d.bbox, d.confidence
+                # A reused ID whose class changed follows the detector's
+                # current classification instead of the stale original.
+                t.class_name = d.class_name
+                t.age_frames += 1
+                t.missed_frames = 0
+            else:
+                t = Track(tid, d.class_name, d.bbox, d.confidence)
+                self.tracks[tid] = t
+                self._next_id = max(self._next_id, tid + 1)
+            active.append(t)
+
+        # Greedy IoU matching, same class only, against tracks not already
+        # refreshed by an external ID this frame.
         pairs: list[tuple[float, int, int]] = []
         for tid, track in self.tracks.items():
-            for di, det in enumerate(detections):
+            if tid in external_ids:
+                continue
+            for di, det in enumerate(unidentified):
                 if det.class_name != track.class_name:
                     continue
                 score = iou(track.bbox, det.bbox)
@@ -78,13 +88,12 @@ class IoUTracker:
             used_tracks.add(tid)
             used_dets.add(di)
             track = self.tracks[tid]
-            track.bbox = detections[di].bbox
-            track.confidence = detections[di].confidence
+            track.bbox = unidentified[di].bbox
+            track.confidence = unidentified[di].confidence
             track.age_frames += 1
             track.missed_frames = 0
             active.append(track)
-            unmatched_tracks.pop(tid, None)
-        for di, det in enumerate(detections):
+        for di, det in enumerate(unidentified):
             if di not in used_dets:
                 track = Track(self._next_id, det.class_name, det.bbox, det.confidence)
                 self._next_id += 1

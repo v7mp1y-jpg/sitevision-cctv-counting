@@ -33,13 +33,18 @@ def main() -> None:
     # Per-frame detection count evaluation on sampled frames.
     frame_eval = {}
     for name, manual in MANUAL_FRAME_COUNTS.items():
-        frame = cv2.imread(str(ROOT / "data" / "frames" / f"{name}.jpg"))
+        frame_path = ROOT / "data" / "frames" / f"{name}.jpg"
+        frame = cv2.imread(str(frame_path))
+        if frame is None:
+            raise RuntimeError(f"could not read frame image: {frame_path}")
         dets = detector.detect(frame)
         frame_eval[name] = {"yolo_persons": len(dets), "manual_visual": manual,
                             "missed": manual - len(dets)}
     # Full video run.
     pipeline = Pipeline(config, fps=24.0)
     cap = cv2.VideoCapture(str(ROOT / "data" / "kl_street.mp4"))
+    if not cap.isOpened():
+        raise RuntimeError(f"could not open video: {ROOT / 'data' / 'kl_street.mp4'}")
     out_dir = ROOT / "reports" / "kl_plaza"
     out_dir.mkdir(parents=True, exist_ok=True)
     writer = None
@@ -59,6 +64,9 @@ def main() -> None:
             h, w = frame.shape[:2]
             writer = cv2.VideoWriter(str(out_dir / "annotated.mp4"),
                                      cv2.VideoWriter_fourcc(*"mp4v"), 24.0, (w, h))
+            if not writer.isOpened():
+                raise RuntimeError(
+                    f"could not open video writer for: {out_dir / 'annotated.mp4'}")
         annotated = annotate_frame(frame, tracks, config, pipeline.engine)
         writer.write(annotated)
         if frame_idx in (48, 192, 360, 504):

@@ -24,6 +24,48 @@ from pathlib import Path
 
 from .evaluate import fps_report
 
+# A source that opens but yields no frames (truncated file, wrong codec)
+# must error out, not seek-and-retry forever.
+MAX_CONSECUTIVE_READ_FAILURES = 30
+
+
+def device_label_for(device: str, tiled: bool = False) -> str:
+    kind = "CPU" if str(device).strip().lower() == "cpu" else f"GPU {device}"
+    return f"{kind} (Ultralytics)" + (" tiled 2x2 batched" if tiled else "")
+
+
+def collect_frame_times(cap, detect, frames: int, warmup: int,
+                        max_failures: int = MAX_CONSECUTIVE_READ_FAILURES) -> list[float]:
+    """Measure detect() latency over `frames` frames after warmup.
+
+    Loops the video by seeking to frame 0 at end-of-stream. Raises
+    RuntimeError after `max_failures` consecutive failed reads so an
+    empty or corrupt source cannot hang the benchmark.
+    """
+    import cv2
+
+    times: list[float] = []
+    idx = 0
+    failures = 0
+    while len(times) < frames:
+        ok, frame = cap.read()
+        if not ok or frame is None:
+            failures += 1
+            if failures > max_failures:
+                raise RuntimeError(
+                    f"video source yielded no readable frames after "
+                    f"{max_failures} retries; the file may be empty or corrupt")
+            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            continue
+        failures = 0
+        t0 = time.perf_counter()
+        detect(frame)
+        ms = (time.perf_counter() - t0) * 1000.0
+        if idx >= warmup:
+            times.append(ms)
+        idx += 1
+    return times
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="sitevision-benchmark")
@@ -61,26 +103,16 @@ def main() -> None:
         from .detector import YoloDetector
         detector = YoloDetector(device=args.device, imgsz=args.imgsz, half=args.half,
                                 tiles=2 if args.tiled else 1)
-        device_label = f"GPU {args.device} (Ultralytics)" + (" tiled 2x2 batched" if args.tiled else "")
+        device_label = device_label_for(args.device, tiled=args.tiled)
         detect = detector.detect
 
     cap = cv2.VideoCapture(args.source)
     if not cap.isOpened():
         raise RuntimeError(f"could not open {args.source}")
-    times: list[float] = []
-    idx = 0
-    while len(times) < args.frames:
-        ok, frame = cap.read()
-        if not ok:
-            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-            continue
-        t0 = time.perf_counter()
-        detect(frame)
-        ms = (time.perf_counter() - t0) * 1000.0
-        if idx >= args.warmup:
-            times.append(ms)
-        idx += 1
-    cap.release()
+    try:
+        times = collect_frame_times(cap, detect, args.frames, args.warmup)
+    finally:
+        cap.release()
     report = fps_report(times, device=device_label, imgsz=args.imgsz)
     report["source"] = args.source
     report["warmup_frames"] = args.warmup

@@ -15,6 +15,8 @@ def evaluate_counts(system: dict[str, int], manual: dict[str, int],
     total_abs_error = 0
     total_manual = 0
     for key in keys:
+        # Counts are integral by contract (event-log tallies and human
+        # counts); int() normalizes any float input to whole events.
         s, m = int(system.get(key, 0)), int(manual.get(key, 0))
         err = s - m
         total_abs_error += abs(err)
@@ -42,10 +44,13 @@ def fps_report(frame_times_ms: list[float], device: str, imgsz: int) -> dict:
     ordered = sorted(frame_times_ms)
     n = len(ordered)
     mean_ms = sum(ordered) / n
+    # True median: average the two middle values on even counts.
+    mid = n // 2
+    median_ms = ordered[mid] if n % 2 else (ordered[mid - 1] + ordered[mid]) / 2.0
     return {
         "device": device, "imgsz": imgsz, "frames": n,
         "mean_ms": round(mean_ms, 2),
-        "p50_ms": round(ordered[n // 2], 2),
+        "p50_ms": round(median_ms, 2),
         "p95_ms": round(ordered[min(n - 1, int(n * 0.95))], 2),
         "fps_mean": round(1000.0 / mean_ms, 2) if mean_ms else None,
     }

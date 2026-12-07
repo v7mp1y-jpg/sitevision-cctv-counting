@@ -61,7 +61,12 @@ def _containment(a, b) -> float:
 
 
 def nms(detections: list[Detection], iou_threshold: float = 0.45,
-        containment_threshold: float = 0.6) -> list[Detection]:
+        containment_threshold: float | None = 0.6) -> list[Detection]:
+    """Greedy NMS. Containment suppression (intersection over the smaller
+    box) merges tile-truncated duplicates, but in a single-pass decode it
+    can also suppress a real second person standing inside another's box
+    (a carried child in front of an adult). Pass containment_threshold=None
+    for IoU-only behaviour; tile merging keeps containment enabled."""
     ordered = sorted(detections, key=lambda d: d.confidence, reverse=True)
     kept: list[Detection] = []
     for det in ordered:
@@ -69,7 +74,10 @@ def nms(detections: list[Detection], iou_threshold: float = 0.45,
         for k in kept:
             if det.class_name != k.class_name:
                 continue
-            if iou(det.bbox, k.bbox) >= iou_threshold or \
+            if iou(det.bbox, k.bbox) >= iou_threshold:
+                duplicate = True
+                break
+            if containment_threshold is not None and \
                     _containment(det.bbox, k.bbox) >= containment_threshold:
                 duplicate = True
                 break
@@ -78,10 +86,36 @@ def nms(detections: list[Detection], iou_threshold: float = 0.45,
     return kept
 
 
+def _validate_output_shape(output: np.ndarray) -> None:
+    """Reject outputs this decoder cannot interpret, with the real cause.
+
+    Expected: [1, 4 + num_classes, num_predictions] from a standard
+    YOLO11/YOLOv8 COCO export (num_classes=80, e.g. [1, 84, 8400]).
+    End-to-end exports ([1, 300, 6]), custom class counts, or transposed
+    tensors would otherwise decode into garbage boxes or crash deep in
+    class indexing.
+    """
+    shape = getattr(output, "shape", None)
+    if shape is None or len(shape) != 3 or shape[0] != 1:
+        raise ValueError(
+            f"unsupported ONNX output shape {shape}: expected "
+            f"[1, 84, num_predictions] from a standard YOLO COCO export")
+    num_classes = shape[1] - 4
+    if num_classes != len(COCO_NAMES):
+        raise ValueError(
+            f"unsupported ONNX output shape {shape}: expected 4 + "
+            f"{len(COCO_NAMES)} class rows (COCO), got {shape[1]} rows. "
+            f"Re-export without end-to-end NMS and with COCO classes, "
+            f"or use the Ultralytics path for custom models.")
+
+
 def decode_output(output: np.ndarray, orig_w: int, orig_h: int, scale: float,
                   pad_x: float, pad_y: float, classes: list[str],
                   confidence: float) -> list[Detection]:
     """Decode [84, 8400] YOLO output to normalized detections."""
+    _validate_output_shape(output)
+    if orig_w <= 0 or orig_h <= 0 or scale <= 0:
+        raise ValueError("orig_w, orig_h and scale must be positive")
     preds = output[0].T  # [8400, 84]
     wanted = {COCO_CLASSES[c] for c in classes}
     detections: list[Detection] = []
@@ -101,7 +135,9 @@ def decode_output(output: np.ndarray, orig_w: int, orig_h: int, scale: float,
         if bbox[2] <= bbox[0] or bbox[3] <= bbox[1]:
             continue
         detections.append(Detection(COCO_NAMES[cls_id], bbox, float(scores[i])))
-    return nms(detections)
+    # Single-pass decode: IoU-only NMS. Containment suppression belongs
+    # to tile merging, where truncated duplicates actually occur.
+    return nms(detections, containment_threshold=None)
 
 
 class OnnxYoloDetector:
@@ -111,6 +147,23 @@ class OnnxYoloDetector:
 
         self.session = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
         self.input_name = self.session.get_inputs()[0].name
+        # Validate the model contract at construction, not mid-stream:
+        # a fixed input size must match imgsz, and a static output row
+        # count must be the COCO layout decode_output expects. Dynamic
+        # axes (strings/None in the shape) are left to decode-time checks.
+        input_shape = self.session.get_inputs()[0].shape
+        if len(input_shape) == 4:
+            fixed = [d for d in input_shape[2:] if isinstance(d, int)]
+            if fixed and any(d != imgsz for d in fixed):
+                raise ValueError(
+                    f"ONNX model input is fixed at {input_shape[2]}x{input_shape[3]} "
+                    f"but imgsz={imgsz}; pass imgsz={fixed[0]} or re-export the model")
+        output_shape = self.session.get_outputs()[0].shape
+        if len(output_shape) == 3 and isinstance(output_shape[1], int) \
+                and output_shape[1] != 4 + len(COCO_NAMES):
+            raise ValueError(
+                f"unsupported ONNX output shape {output_shape}: expected "
+                f"[1, 84, num_predictions] from a standard YOLO COCO export")
         self.classes = classes or ["person", "car", "motorcycle", "bus", "truck"]
         self.confidence = confidence
         self.imgsz = imgsz
